@@ -11,6 +11,7 @@ from ok import CannotFindException
 from ok.core.events import communicate
 import cv2
 
+from src import remote_stream
 from src.Labels import Labels
 from src.scene.WWScene import WWScene
 
@@ -1024,8 +1025,22 @@ class BaseWWTask(BaseTask):
         # logger.debug(f'check_monthly_card {monthly_card}')
         return monthly_card is not None
 
+    def is_streamed(self):
+        """Game frames arrive through a video stream (cloud browser or LAN client)."""
+        return remote_stream.task_is_streamed(self)
+
+    def use_cloud_recognition(self):
+        """Use the compressed-video thresholds and templates for streamed frames."""
+        return remote_stream.task_use_cloud_recognition(self)
+
     @property
     def game_lang(self):
+        try:
+            stream_lang = remote_stream.game_lang(self.executor.config)
+            if stream_lang and remote_stream.enabled(self.executor.config):
+                return stream_lang
+        except Exception:
+            pass
         if '鸣潮' in self.hwnd_title or self.is_browser():
             return 'zh_CN'
         elif 'Wuthering' in self.hwnd_title:

@@ -70,5 +70,16 @@ class TestMouseResetTask(unittest.TestCase):
         self.assertEqual(len(task.handler.posts), 0)
 
 
+
+    def test_stream_mode_does_not_start_loop(self):
+        task = self.make_task()
+        task.executor.device_manager.get_preferred_device.return_value = {'device': 'windows'}
+        task.executor.config = {'remote_stream': {'enabled': True}}
+
+        task.run()
+
+        self.assertEqual(len(task.handler.posts), 0)
+
+
 if __name__ == '__main__':
     unittest.main()

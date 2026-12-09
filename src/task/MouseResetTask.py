@@ -1,6 +1,8 @@
 import math
 
 from ok import TriggerTask, Logger
+
+from src import remote_stream
 from src.task.task_icons import task_icon
 
 logger = Logger.get_logger(__name__)
@@ -21,8 +23,14 @@ class MouseResetTask(TriggerTask):
         super().enable()
         self.run()
 
+    def _is_stream_client(self):
+        try:
+            return remote_stream.enabled(self.executor.config)
+        except Exception:
+            return False
+
     def run(self):
-        if not self.enabled or self.is_browser():
+        if not self.enabled or self.is_browser() or self._is_stream_client():
             return
         logger.debug('schedule mouse reset')
         self.post_mouse_reset(0.01)
@@ -32,7 +40,7 @@ class MouseResetTask(TriggerTask):
             self.handler.post(self.mouse_reset, delay, remove_existing=True)
 
     def mouse_reset(self):
-        if not self.enabled or self.is_browser():
+        if not self.enabled or self.is_browser() or self._is_stream_client():
             return
         try:
             import win32api

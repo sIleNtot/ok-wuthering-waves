@@ -49,6 +49,23 @@
 *   **智能识别**: 全角色自动识别，无需手动配置技能序列，一键启动。
 *   **自动静音**: 在后台运行时，可自动将游戏静音。
 
+## 🖥️ 远程串流模式（双机）
+
+用于 A 机运行 ok-ww、B 机运行游戏和串流服务的场景。B 机把游戏放在独立的 Windows child session（子会话）里，并用 Sunshine 投这个会话；A 机用 Moonlight 接收，ok-ww 只抓 Moonlight 窗口并发送真实前台输入。
+
+B 侧需要一个能创建 child session 的宿主工具（例如 ChildStream、OpenStreamMS 或 DuoStream）；本仓库只负责 A 侧 ok-ww 的串流窗口适配。
+
+1. **B 机**：Windows 11 Pro，启用 child session；在子会话里启动游戏和 portable Sunshine；保持一个本地 RDP viewer 连接（可以最小化）。
+2. **A 机**：安装 Moonlight，连接 B 的 Sunshine；确认只看到游戏画面，看不到 B 的桌面。
+3. **ok-ww**：设置 → Remote Stream → 勾选 `Use Stream Client`，填写串流客户端进程（默认 `Moonlight.exe`），选择游戏语言，输入方式选 `PyDirect`；重启 ok-ww。
+4. 在设备下拉框选择 Moonlight 窗口，启动任务。
+
+注意：
+
+- A 机需要把 Moonlight 窗口保持前台；`PyDirect` 不会发送 `PostMessage`。
+- 子会话的 RDP 合成可能限制帧率和 HDR；需要更高画质时可以改用 DuoStream/OpenStreamMS 或 GPU-P 虚拟机。
+- B 机主会话可以继续正常使用，不占用鼠标键盘。
+
 ## 🔧 疑难解答 (Troubleshooting)
 
 如果遇到问题，请在提问前按以下步骤逐一排查：

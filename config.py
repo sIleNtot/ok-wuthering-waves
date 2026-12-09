@@ -5,6 +5,7 @@ from pathlib import Path
 from ok import Box, ConfigOption, Icon
 from ok.util.GlobalConfig import create_basic_options
 from src.game_launcher import get_game_launch_arguments
+from src import remote_stream
 from src.task.process_feature import process_feature
 from src.task.task_icons import task_icon
 
@@ -156,6 +157,33 @@ monthly_card_config_option = ConfigOption('Monthly Card Config', {
     'Monthly Card Time': 'Your computer\'s local time when the monthly card will popup, hour in (1-24)'
 })
 
+remote_stream_config_option = ConfigOption(
+    remote_stream.CONFIG_NAME,
+    remote_stream.OPTION_DEFAULTS,
+    description='Run the game through a stream client window (for example Moonlight). The game machine can keep using its own desktop.',
+    config_description={
+        'Use Stream Client': 'Capture a stream client window instead of a local game window',
+        'Stream Client Exe': 'Process name of the stream client, for example Moonlight.exe',
+        'Stream Client Window Class': 'Optional window class; leave empty to find by exe',
+        'Stream Client Window Title': 'Optional window title; leave empty to find by exe',
+        'Stream Game Language': 'Game language shown in the stream, used for OCR text matching',
+        'Stream Client Interaction': 'Real foreground input method; PyDirect is recommended',
+        'Use Streamed Video Recognition': 'Use the cloud-game thresholds and templates for compressed video',
+    },
+    config_type={
+        'Use Stream Client': {'sub_configs': {True: [
+            'Stream Client Exe', 'Stream Client Window Class', 'Stream Client Window Title',
+            'Stream Game Language', 'Stream Client Interaction', 'Use Streamed Video Recognition']}},
+        'Stream Client Exe': {'type': 'line_edit'},
+        'Stream Client Window Class': {'type': 'line_edit'},
+        'Stream Client Window Title': {'type': 'line_edit'},
+        'Stream Game Language': {'type': 'drop_down', 'options': ['zh_CN', 'zh_TW', 'en_US']},
+        'Stream Client Interaction': {'type': 'drop_down', 'options': ['PyDirect', 'Pynput']},
+    },
+    show_at_tab=True,
+    icon=Icon.GAME,
+)
+
 config = {
     'debug': False,  # Optional, default: False
     'custom_tasks': True,
@@ -178,7 +206,8 @@ config = {
     'config_folder': 'configs',
     'blur_area': blur_area,
     'gui_icon': 'icons/icon.png',
-    'global_configs': [basic_config_option, key_config_option, char_config_option, monthly_card_config_option],
+    'global_configs': [basic_config_option, key_config_option, char_config_option, monthly_card_config_option,
+                      remote_stream_config_option],
     'ocr': {
         'lib': 'onnxocr',
         'auto_simplify': True,
@@ -315,3 +344,5 @@ config = {
     }
 
 }
+
+remote_stream.apply_to_windows(config, remote_stream.load(config.get('config_folder', 'configs')))

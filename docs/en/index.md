@@ -47,6 +47,23 @@ Please note, according to Kuro Games' official Fair Play Declaration for Wutheri
 *   **Intelligent Recognition**: Automatically recognizes all characters, eliminating the need for manual skill sequence configuration. Start with a single click.
 *   **Auto-Mute**: Can automatically mute the game audio when running in the background.
 
+## 🖥️ Remote Stream Mode (two machines)
+
+Use this when ok-ww runs on machine A while the game runs on machine B. Put the game in a separate Windows child session on B and stream that session with Sunshine; ok-ww on A captures the Moonlight window and sends real foreground input.
+
+B needs a host that can create a child session (for example ChildStream, OpenStreamMS, or DuoStream). This repository only adapts ok-ww on machine A to the stream client window.
+
+1. **Machine B**: Windows 11 Pro, enable child sessions; start the game and portable Sunshine inside the child session; keep a local RDP viewer connected (it can be minimized).
+2. **Machine A**: install Moonlight and connect to B's Sunshine; make sure only the game is visible, not B's desktop.
+3. **ok-ww**: Settings → Remote Stream → enable `Use Stream Client`, set the stream client process (default `Moonlight.exe`), choose the game language, and use `PyDirect`; restart ok-ww.
+4. Select the Moonlight window in the device list and start a task.
+
+Notes:
+
+- Keep the Moonlight window in the foreground on A; `PyDirect` does not send `PostMessage`.
+- The child session's RDP compositor may cap frame rate/HDR. For higher quality, use DuoStream/OpenStreamMS or a GPU-P virtual machine.
+- Machine B's main session remains usable; it does not take over the mouse or keyboard.
+
 ## 🔧 Troubleshooting
 
 If you encounter issues, please check the following steps one by one before asking for help:

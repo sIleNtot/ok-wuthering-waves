@@ -1,5 +1,6 @@
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from config import config
 from ok.test.TaskTestCase import TaskTestCase
@@ -261,6 +262,55 @@ class TestCombatCheck(TaskTestCase):
         task.check_health_bar = lambda: self.fail('PC uses the lock icon')
         self.assertTrue(task.target_visible())
 
+    def _remote_stream_task(self, has_health=False):
+        task = AutoCombatTask.__new__(AutoCombatTask)
+        task._executor = SimpleNamespace(
+            config={'remote_stream': {'enabled': True, 'cloud_recognition': True}},
+            method=SimpleNamespace(width=1920, height=1080),
+        )
+        task.is_browser = lambda: False
+        task._abyss_force_combat_until = 0
+        task.has_target = lambda: False
+        task.check_health_bar = lambda: has_health
+        task.target_enemy_time_out = 3
+        task._cloud_health_lost_at = 0
+        return task
+
+    def test_remote_stream_target_visible_uses_lock_or_health_bar(self):
+        task = self._remote_stream_task(has_health=False)
+        task.has_target = lambda: True
+        task.check_health_bar = lambda: self.fail('locked target needs no health bar check')
+        self.assertTrue(task.target_visible())
+        task.has_target = lambda: False
+        task.check_health_bar = lambda: False
+        self.assertFalse(task.target_visible())
+        task.check_health_bar = lambda: True
+        self.assertTrue(task.target_visible())
+
+    def test_remote_stream_retarget_waits_for_stream_before_clicking_again(self):
+        task = self._remote_stream_task()
+        task.next_frame = lambda: None
+        intervals = []
+        task.middle_click = lambda interval=-1, **kwargs: intervals.append(interval)
+        self.assertFalse(task.target_enemy(wait=True, time_out=0.05))
+        self.assertTrue(intervals)
+        self.assertTrue(all(i >= 0.8 for i in intervals))
+
+    def test_remote_stream_uses_cloud_target_templates(self):
+        task = self._remote_stream_task()
+        self.assertEqual(('has_target_cloud', 'no_target_cloud'), task.get_target_names())
+
+    def test_remote_stream_health_bar_grace_keeps_combat(self):
+        task = self._remote_stream_task(has_health=False)
+        task._in_combat = True
+        task.in_liberation = False
+        task.scene = type('Scene', (), {'in_combat': lambda *args, **kwargs: None, 'set_in_combat': lambda *args, **kwargs: True})()
+        task.check_f_break = lambda: None
+        task.get_current_char = lambda: None
+        task.on_combat_check = lambda: True
+        task.combat_end_condition = lambda: self.fail('end condition must wait for the grace period')
+        task.target_enemy = lambda **kwargs: self.fail('stream cannot lock targets; do not retarget')
+        self.assertTrue(task.do_check_in_combat(False))
 
 class TestRetargetFrameOrder(unittest.TestCase):
     """重锁：必须先点击、等锁定生效、刷新帧，再判定，且不能经由月卡检查重入 in_combat。"""
